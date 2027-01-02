@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building Zero-Dependency Resilient Python API Clients for Public Datasets — CC Future Studio</title>
+<meta name="description" content="Production patterns for calling public REST APIs (openFDA and Open-Meteo) using only Python's standard library: Lucene sanitization, ThreadPoolExecutor fan-out, and deterministic offline fallbacks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F7F5;
+    --surface: #FFFFFF;
+    --ink: #111827;
+    --slate: #4B5563;
+    --border: #E5E7EB;
+    --brand: #0F3D3E;
+    --brand-soft: #E6F0F0;
+    --accent: #C2592B;
+    --code-bg: #111827;
+    --code-ink: #F3F4F6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; background: var(--bg); color: var(--ink); font-family: 'Inter', -apple-system, sans-serif; font-size: 16px; line-height: 1.7; }
+  .disp { font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
+  .mono { font-family: 'JetBrains Mono', Consolas, monospace; font-variant-numeric: tabular-nums; }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header { background: rgba(255,255,255,0.94); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+  .nav { max-width: 820px; margin: 0 auto; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .logo { font-size: 20px; font-weight: 800; color: var(--brand); letter-spacing: -0.03em; }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 20px; font-size: 14px; font-weight: 600; color: var(--slate); }
+  .nav-links a { color: var(--slate); }
+  .nav-links a:hover { color: var(--brand); text-decoration: none; }
+
+  main { max-width: 820px; margin: 0 auto; padding: 40px 24px 80px; }
+  article { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 48px; }
+  .meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--slate); margin-bottom: 16px; }
+  .pill { background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+  h1 { font-size: 36px; line-height: 1.18; letter-spacing: -0.03em; margin-bottom: 16px; }
+  .subtitle { font-size: 18px; color: var(--slate); margin-bottom: 28px; border-bottom: 1px solid var(--border); padding-bottom: 24px; }
+
+  h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; margin: 36px 0 12px; color: var(--brand); }
+  p { margin-bottom: 16px; color: #1F2937; }
+  ul, ol { margin: 0 0 20px 24px; color: #1F2937; }
+  li { margin-bottom: 8px; }
+  code { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 14px; background: #F3F4F6; padding: 2px 6px; border-radius: 4px; color: #0F3D3E; }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 10px;
+    padding: 20px;
+    overflow-x: auto;
+    max-width: 100%;
+    margin: 20px 0 24px;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+
+  .callout {
+    background: var(--brand-soft);
+    border-left: 4px solid var(--brand);
+    padding: 16px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 24px 0;
+    font-size: 15px;
+  }
+  .callout strong { color: var(--brand); }
+
+  .author-box {
+    margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+    font-size: 14px; color: var(--slate);
+  }
+  @media (max-width: 640px) {
+    article { padding: 24px 18px; }
+    h1 { font-size: 28px; }
+    main { padding: 24px 12px 56px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <a href="../" class="logo disp">ccfuture<span>.</span>studio</a>
+    <nav class="nav-links">
+      <a href="./">&larr; All Articles</a>
+      <a href="../">Portfolio</a>
+      <a href="https://github.com/CcFuture-lhy/medclear" target="_blank" rel="noopener">Source Repo</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article>
+    <div class="meta">
+      <span class="pill">Python · REST APIs · Fault Tolerance</span>
+      <span class="mono">Published Jan 2, 2027</span>
+      <span class="mono">Source: CcFuture-lhy/medclear &amp; gridpulse-os</span>
+    </div>
+    <h1 class="disp">Building Zero-Dependency Resilient Python API Clients for Public Datasets</h1>
+    <p class="subtitle">Public government and scientific REST APIs like openFDA and Open-Meteo are invaluable for grounding AI applications in live truth—but they have quirky query syntax, intermittent 404s on empty matches, and occasional timeouts. Here are four battle-tested standard-library patterns that keep clients fast, safe, and CI-deterministic.</p>
+
+    <h2 class="disp">1. Sanitize Search Inputs Before Querying Lucene-Backed APIs</h2>
+    <p>Federal datasets such as <code>api.fda.gov</code> parse query strings using Elasticsearch/Lucene syntax. Passing an unsanitized user string like <code>warfarin (5mg) + aspirin</code> triggers an immediate HTTP 400 parse error because parentheses and <code>+</code> are Lucene operators. Stripping non-alphanumeric characters before URL-encoding prevents malformed queries:</p>
+
+<pre><code>import re
+import urllib.parse
+
+def sanitize_fda_term(term: str) -> str:
+    """Strip Lucene special characters before querying openFDA."""
+    cleaned = re.sub(r"[^a-zA-Z0-9\s\-]", " ", (term or "").strip())
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+clean = sanitize_fda_term("Apixaban (Eliquis) 5mg")
+q_exact = urllib.parse.quote(
+    f'openfda.generic_name:"{clean}" OR openfda.brand_name:"{clean}"'
+)
+label_url = f"https://api.fda.gov/drug/label.json?search={q_exact}&limit=1"</code></pre>
+
+    <h2 class="disp">2. Treat HTTP 404 as "No Records Found", Not an Unhandled Crash</h2>
+    <p>Unlike many SaaS APIs that return <code>{"results": []}</code> with HTTP 200, openFDA returns <strong>HTTP 404</strong> whenever a drug has zero recent enforcement recalls. If your client lets <code>urllib.error.HTTPError</code> bubble up uncaught, a single drug with a clean recall history breaks the entire medication reconciliation pipeline.</p>
+
+<pre><code>import json
+import urllib.error
+import urllib.request
+from typing import Any
+
+USER_AGENT = "MedClear-Safety-Guardian/1.0 (+https://github.com/CcFuture-lhy/medclear)"
+
+def _fetch_json(url: str, timeout: float = 8.0) -> dict[str, Any] | None:
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8", errors="ignore"))
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        return None</code></pre>
+
+    <p>Notice we always send an explicit, contactable <code>User-Agent</code> header and return a structured <code>live_verified: bool</code> flag alongside the exact <code>source_urls</code> queried, so downstream UIs and auditors can distinguish between live federal verification and missing records.</p>
+
+    <h2 class="disp">3. Bounded Concurrency with Deduplicated Fan-Out</h2>
+    <p>A hospital discharge medication list often contains 6 to 10 medications, each requiring three openFDA lookups (labeling, enforcement recalls, and FAERS adverse event counts). Executing those sequentially takes 10+ seconds; firing unbounded threads triggers rate limits. Deduplicating normalized keys and bounding a <code>ThreadPoolExecutor</code> to 6 workers keeps total latency under 2 seconds:</p>
+
+<pre><code>from concurrent.futures import ThreadPoolExecutor, as_completed
+
+def fetch_medications_grounding(generic_names: list[str], timeout: float = 8.0) -> dict[str, dict]:
+    unique, seen = [], set()
+    for name in generic_names:
+        key = sanitize_fda_term(name).lower()
+        if key and key not in seen:
+            seen.add(key)
+            unique.append(key)
+
+    results = {}
+    if not unique:
+        return results
+
+    with ThreadPoolExecutor(max_workers=min(6, len(unique))) as pool:
+        future_map = {pool.submit(fetch_drug_fda_grounding, name, timeout): name for name in unique}
+        for fut in as_completed(future_map):
+            name = future_map[fut]
+            try:
+                results[name] = fut.result()
+            except Exception as exc:
+                results[name] = {"drug": name, "live_verified": False, "error": str(exc)}
+    return results</code></pre>
+
+    <h2 class="disp">4. Explicit Provenance + Deterministic Physics Fallbacks</h2>
+    <p>For time-series telemetry APIs like Open-Meteo (<code>api.open-meteo.com</code>), your application should never silently fabricate live data—nor should offline CI tests fail because an external forecast endpoint is unreachable. The cleanest architecture pairs a live fetcher with a clearly labeled deterministic fallback that returns the exact same schema and flips <code>"live": False</code>:</p>
+
+<pre><code>def fetch_live_weather_48h(lat: float, lon: float, timeout: float = 8.0) -> dict:
+    url = (
+        "https://api.open-meteo.com/v1/forecast"
+        f"?latitude={lat:.4f}&amp;longitude={lon:.4f}"
+        "&amp;hourly=temperature_2m,shortwave_radiation,wind_speed_10m,cloud_cover"
+        "&amp;forecast_days=2&amp;timezone=auto"
+    )
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        hourly = data.get("hourly") or {}
+        if len(hourly.get("shortwave_radiation") or []) &gt;= 24:
+            return {
+                "live": True,
+                "source": "api.open-meteo.com",
+                "hourly": {k: hourly[k][:48] for k in ("time", "temperature_2m", "shortwave_radiation", "wind_speed_10m")},
+            }
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError):
+        pass
+    return synthetic_physics_fallback(lat)  # sets "live": False, "source": "deterministic_physics_fallback"</code></pre>
+
+    <div class="callout">
+      <strong>Architectural Rule:</strong> Every fallback payload must carry an explicit provenance flag (<code>live: false</code>). Never let the UI pretend cached or synthetic fallback values are live telemetry.
+    </div>
+
+    <h2 class="disp">Summary</h2>
+    <p>You rarely need a heavy HTTP client stack to talk reliably to public REST APIs. Combining Python's standard library (<code>urllib.request</code> + <code>ThreadPoolExecutor</code>) with strict input sanitization, graceful 404/timeout handling, and provenance-tagged fallbacks keeps containers small, tests deterministic, and live production UIs trustworthy.</p>
+
+    <div class="author-box">
+      <div><strong>CC Future Studio</strong> · Python Backend &amp; API Systems</div>
+      <div><a href="./">More Articles &rarr;</a></div>
+    </div>
+  </article>
+</main>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unifying Multi-Package Tools into One Containerized Python MCP Server — CC Future Studio</title>
+<meta name="description" content="Step-by-step engineering guide to merging multiple Python tool suites into one stdio JSON-RPC 2.0 MCP server with importlib isolation, Docker, and subprocess CI tests.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F7F5;
+    --surface: #FFFFFF;
+    --ink: #111827;
+    --slate: #4B5563;
+    --border: #E5E7EB;
+    --brand: #0F3D3E;
+    --brand-soft: #E6F0F0;
+    --accent: #C2592B;
+    --code-bg: #111827;
+    --code-ink: #F3F4F6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; background: var(--bg); color: var(--ink); font-family: 'Inter', -apple-system, sans-serif; font-size: 16px; line-height: 1.7; }
+  .disp { font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
+  .mono { font-family: 'JetBrains Mono', Consolas, monospace; font-variant-numeric: tabular-nums; }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header { background: rgba(255,255,255,0.94); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+  .nav { max-width: 820px; margin: 0 auto; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .logo { font-size: 20px; font-weight: 800; color: var(--brand); letter-spacing: -0.03em; }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 20px; font-size: 14px; font-weight: 600; color: var(--slate); }
+  .nav-links a { color: var(--slate); }
+  .nav-links a:hover { color: var(--brand); text-decoration: none; }
+
+  main { max-width: 820px; margin: 0 auto; padding: 40px 24px 80px; }
+  article { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 48px; }
+  .meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--slate); margin-bottom: 16px; }
+  .pill { background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+  h1 { font-size: 36px; line-height: 1.18; letter-spacing: -0.03em; margin-bottom: 16px; }
+  .subtitle { font-size: 18px; color: var(--slate); margin-bottom: 28px; border-bottom: 1px solid var(--border); padding-bottom: 24px; }
+
+  h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; margin: 36px 0 12px; color: var(--brand); }
+  h3 { font-size: 20px; line-height: 1.3; margin: 24px 0 10px; }
+  p { margin-bottom: 16px; color: #1F2937; }
+  ul, ol { margin: 0 0 20px 24px; color: #1F2937; }
+  li { margin-bottom: 8px; }
+  code { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 14px; background: #F3F4F6; padding: 2px 6px; border-radius: 4px; color: #0F3D3E; }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 10px;
+    padding: 20px;
+    overflow-x: auto;
+    max-width: 100%;
+    margin: 20px 0 24px;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+
+  .callout {
+    background: var(--brand-soft);
+    border-left: 4px solid var(--brand);
+    padding: 16px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 24px 0;
+    font-size: 15px;
+  }
+  .callout strong { color: var(--brand); }
+
+  table { width: 100%; border-collapse: collapse; margin: 20px 0 24px; font-size: 14.5px; }
+  th { text-align: left; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 10px 12px; font-weight: 700; }
+  td { border-bottom: 1px solid var(--border); padding: 10px 12px; vertical-align: top; }
+  tr:last-child td { border-bottom: 2px solid var(--ink); }
+
+  .author-box {
+    margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+    font-size: 14px; color: var(--slate);
+  }
+  @media (max-width: 640px) {
+    article { padding: 24px 18px; }
+    h1 { font-size: 28px; }
+    main { padding: 24px 12px 56px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <a href="../" class="logo disp">ccfuture<span>.</span>studio</a>
+    <nav class="nav-links">
+      <a href="./">&larr; All Articles</a>
+      <a href="../">Portfolio</a>
+      <a href="https://github.com/CcFuture-lhy/apify-mcp-actors" target="_blank" rel="noopener">Source Repo</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article>
+    <div class="meta">
+      <span class="pill">MCP · Python 3.12 · Docker</span>
+      <span class="mono">Published Jan 2, 2027</span>
+      <span class="mono">Source: CcFuture-lhy/apify-mcp-actors</span>
+    </div>
+    <h1 class="disp">Unifying Multi-Package Tools into One Containerized Python MCP Server</h1>
+    <p class="subtitle">When a monorepo contains multiple independent tool packages that each expose a <code>src/mcp_server.py</code> module, naive Python imports collide immediately. Here is how to aggregate 8 tools behind a single JSON-RPC 2.0 stdio entrypoint, package it in a slim Docker image, and verify the wire protocol end-to-end in CI.</p>
+
+    <h2 class="disp">1. The Real Problem: Package Collision in Multi-Tool Monorepos</h2>
+    <p>As teams adopt the Model Context Protocol (MCP), a common repository pattern emerges: you build three standalone data services or scrapers in separate subdirectories—for example, an Agentic Web Readiness Auditor, a Biopharma Regulatory Intelligence tool, and a B2B Website Lead Enricher. Each subdirectory is a valid standalone deployment with its own <code>src/__init__.py</code> and <code>src/mcp_server.py</code>.</p>
+    <p>If you try to mount all three behind a single root MCP server by appending each <code>src/</code> folder to <code>sys.path</code>, Python caches the first <code>src</code> module in <code>sys.modules</code> and silently shadows the other two. Even worse, two subpackages may expose slightly different internal dispatch signatures (one async function taking <code>(name, arguments)</code>, another expecting a full JSON-RPC request envelope).</p>
+
+    <div class="callout">
+      <strong>Design Constraint:</strong> Expose all 8 tools from one root <code>python mcp_server.py</code> stdio server and one root <code>Dockerfile</code> so MCP directories, Docker hosts, and IDE clients can run one command—without refactoring any of the three independently deployable subpackages.
+    </div>
+
+    <h2 class="disp">2. Isolated Dynamic Loading with <code>importlib.util</code></h2>
+    <p>Instead of mutating <code>sys.path</code>, we load each subdirectory's <code>src</code> folder under a unique synthetic package namespace (<code>_mcp_agent</code>, <code>_mcp_bio</code>, <code>_mcp_b2b</code>) while preserving relative imports inside each subpackage via <code>submodule_search_locations</code>:</p>
+
+<pre><code>import importlib.util
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+def _load_subpackage_module(subdir: str, alias: str):
+    pkg_dir = ROOT / subdir / "src"
+    if not pkg_dir.is_dir():
+        raise RuntimeError(f"Missing subpackage directory: {pkg_dir}")
+
+    pkg_name = f"_mcp_{alias}"
+    if pkg_name not in sys.modules:
+        init_spec = importlib.util.spec_from_file_location(
+            pkg_name,
+            pkg_dir / "__init__.py",
+            submodule_search_locations=[str(pkg_dir)],
+        )
+        assert init_spec and init_spec.loader
+        pkg_mod = importlib.util.module_from_spec(init_spec)
+        sys.modules[pkg_name] = pkg_mod
+        init_spec.loader.exec_module(pkg_mod)
+
+    mod_name = f"{pkg_name}.mcp_server"
+    if mod_name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(mod_name, pkg_dir / "mcp_server.py")
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[mod_name] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[mod_name]</code></pre>
+
+    <p>Passing <code>submodule_search_locations=[str(pkg_dir)]</code> is the crucial line: any relative import such as <code>from .auditor import audit_domain</code> inside a subpackage's <code>mcp_server.py</code> resolves strictly within its own directory and never leaks into sibling packages.</p>
+
+    <h2 class="disp">3. Normalizing Heterogeneous Tool Dispatchers</h2>
+    <p>Once all three sub-modules are loaded, we merge their JSON Schema tool lists into a single <code>TOOLS</code> catalog and route incoming <code>tools/call</code> requests by tool name. Notice how the dispatcher normalizes two different internal conventions into one clean Python dict payload:</p>
+
+<pre><code>_AGENT_MOD = _load_subpackage_module("agent-web-readiness-auditor", "agent")
+_BIO_MOD   = _load_subpackage_module("biopharma-regulatory-intel", "bio")
+_B2B_MOD   = _load_subpackage_module("b2b-website-lead-audit-scraper", "b2b")
+
+TOOLS = [*_AGENT_MOD.TOOLS, *_BIO_MOD.TOOLS, *_B2B_MOD.TOOLS]
+
+_AGENT_TOOL_NAMES = {t["name"] for t in _AGENT_MOD.TOOLS}
+_BIO_TOOL_NAMES   = {t["name"] for t in _BIO_MOD.TOOLS}
+_B2B_TOOL_NAMES   = {t["name"] for t in _B2B_MOD.TOOLS}
+
+async def dispatch_tool(name: str, arguments: dict) -> dict:
+    if name in _AGENT_TOOL_NAMES:
+        return await _AGENT_MOD.handle_tool_call(name, arguments)
+    if name in _BIO_TOOL_NAMES:
+        return await _BIO_MOD.handle_tool_call(name, arguments)
+    if name in _B2B_TOOL_NAMES:
+        resp = await _B2B_MOD.handle_request({
+            "jsonrpc": "2.0", "id": 1,
+            "method": "tools/call",
+            "params": {"name": name, "arguments": arguments},
+        })
+        if not resp or "error" in resp:
+            raise RuntimeError((resp or {}).get("error", {}).get("message", "Tool error"))
+        res = resp["result"]
+        if res.get("isError"):
+            raise RuntimeError(res["content"][0]["text"])
+        return json.loads(res["content"][0]["text"])
+    raise KeyError(f"Unknown tool: {name}")</code></pre>
+
+    <h2 class="disp">4. Handling MCP JSON-RPC 2.0 Lifecycle Over Stdio</h2>
+    <p>An MCP stdio server reads newline-delimited JSON from <code>stdin</code> and writes responses to <code>stdout</code>. Two subtle details break real MCP clients if omitted:</p>
+    <ul>
+      <li><strong>Notifications must produce no output:</strong> <code>notifications/initialized</code> has no <code>id</code> and must return <code>None</code>. Writing a response for a notification desynchronizes strict MCP clients.</li>
+      <li><strong>Distinguish protocol errors from tool execution errors:</strong> An unknown tool or unknown RPC method should return JSON-RPC error code <code>-32601</code>, whereas a runtime exception inside a valid tool should return a valid <code>result</code> object with <code>"isError": true</code> so the LLM agent can inspect the failure text and recover.</li>
+      <li><strong>Always flush stdout and set <code>PYTHONUNBUFFERED=1</code>:</strong> Inside Docker containers, block-buffered stdout causes clients to hang indefinitely during the initial <code>initialize</code> handshake.</li>
+    </ul>
+
+    <table>
+      <thead>
+        <tr>
+          <th>RPC Method</th>
+          <th>Expected Wire Behavior</th>
+          <th>Response Shape</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>initialize</code></td>
+          <td>Negotiate protocol version (<code>2024-11-05</code>) &amp; capabilities</td>
+          <td><code>{"result": {"protocolVersion", "capabilities", "serverInfo"}}</code></td>
+        </tr>
+        <tr>
+          <td><code>notifications/initialized</code></td>
+          <td>Silent client handshake acknowledgment</td>
+          <td>No stdout line emitted</td>
+        </tr>
+        <tr>
+          <td><code>tools/list</code></td>
+          <td>Return merged JSON Schema catalog (8 tools)</td>
+          <td><code>{"result": {"tools": [...]}}</code></td>
+        </tr>
+        <tr>
+          <td><code>tools/call</code> (unknown)</td>
+          <td>Reject invalid tool name at protocol layer</td>
+          <td><code>{"error": {"code": -32601, "message": "..."}}</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 class="disp">5. Slim Container Packaging (Zero Build Bloat)</h2>
+    <p>Because the unified server only needs Python 3.12 and the three <code>src/</code> trees, the container stays minimal and reproducible:</p>
+
+<pre><code>FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+COPY mcp_server.py /app/mcp_server.py
+COPY agent-web-readiness-auditor/src /app/agent-web-readiness-auditor/src
+COPY biopharma-regulatory-intel/src /app/biopharma-regulatory-intel/src
+COPY b2b-website-lead-audit-scraper/src /app/b2b-website-lead-audit-scraper/src
+
+ENV PYTHONUNBUFFERED=1
+
+ENTRYPOINT ["python", "/app/mcp_server.py"]</code></pre>
+
+    <h2 class="disp">6. Testing the Real Stdio Subprocess Contract in CI</h2>
+    <p>Unit-testing <code>process_jsonrpc_message()</code> in memory is necessary, but it will never catch stdout buffering bugs, accidental <code>print()</code> statements polluting JSON-RPC stdout, or import path failures when launched from another working directory. Adding a real subprocess round-trip test closes that gap in under 200ms:</p>
+
+<pre><code>def test_stdio_subprocess_roundtrip(self):
+    payload = (
+        json.dumps({"jsonrpc": "2.0", "id": 10, "method": "initialize", "params": {}}) + "\n"
+        + json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"
+        + json.dumps({"jsonrpc": "2.0", "id": 11, "method": "tools/list"}) + "\n"
+        + json.dumps({"jsonrpc": "2.0", "id": 12, "method": "ping"}) + "\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "mcp_server.py")],
+        input=payload,
+        text=True,
+        capture_output=True,
+        timeout=15,
+        check=True,
+    )
+    lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
+    assert len(lines) == 3  # notification produced zero output lines
+    assert lines[0]["id"] == 10
+    assert len(lines[1]["result"]["tools"]) == 8
+    assert lines[2]["result"] == {}</code></pre>
+
+    <h2 class="disp">Takeaways</h2>
+    <p>By isolating subpackages via <code>importlib.util</code>, enforcing strict JSON-RPC framing over unbuffered stdio, and validating the real subprocess wire contract in GitHub Actions, you can keep independent microservices clean while giving MCP hosts a single zero-friction container entrypoint. The complete working implementation and 14-test CI suite are available in <a href="https://github.com/CcFuture-lhy/apify-mcp-actors" target="_blank" rel="noopener">CcFuture-lhy/apify-mcp-actors</a>.</p>
+
+    <div class="author-box">
+      <div><strong>CC Future Studio</strong> · Full-Stack &amp; AI Infrastructure Engineering</div>
+      <div><a href="./">More Articles &rarr;</a></div>
+    </div>
+  </article>
+</main>
+</body>
+</html>

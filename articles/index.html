@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engineering Notes &amp; Technical Tutorials — CC Future Studio</title>
+<meta name="description" content="Hands-on engineering tutorials covering Python MCP servers, containerized AI tooling, headless Playwright visual QA, and resilient zero-dependency API clients.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F7F5;
+    --surface: #FFFFFF;
+    --ink: #111827;
+    --slate: #4B5563;
+    --border: #E5E7EB;
+    --brand: #0F3D3E;
+    --brand-soft: #E6F0F0;
+    --accent: #C2592B;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; background: var(--bg); color: var(--ink); font-family: 'Inter', -apple-system, sans-serif; font-size: 16px; line-height: 1.65; }
+  .disp { font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
+  .mono { font-family: 'JetBrains Mono', Consolas, monospace; font-variant-numeric: tabular-nums; }
+  a { color: inherit; text-decoration: none; }
+
+  header {
+    background: rgba(255,255,255,0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .nav { max-width: 960px; margin: 0 auto; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .logo { font-size: 20px; font-weight: 800; color: var(--brand); letter-spacing: -0.03em; }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 20px; align-items: center; font-size: 14px; font-weight: 600; color: var(--slate); flex-wrap: wrap; }
+  .nav-links a:hover, .nav-links a.active { color: var(--brand); }
+
+  .wrap { max-width: 960px; margin: 0 auto; padding: 48px 24px 80px; }
+  .kicker { display: inline-block; background: var(--brand-soft); color: var(--brand); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; margin-bottom: 16px; }
+  h1 { font-size: 40px; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: 16px; max-width: 22ch; }
+  .lead { font-size: 18px; color: var(--slate); max-width: 64ch; margin-bottom: 40px; }
+
+  .article-list { display: flex; flex-direction: column; gap: 24px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .card:hover { border-color: var(--brand); box-shadow: 0 12px 28px rgba(15, 61, 62, 0.07); }
+  .meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--slate); margin-bottom: 12px; }
+  .pill { background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+  .card h2 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; margin-bottom: 12px; color: var(--ink); }
+  .card p { font-size: 16px; color: var(--slate); margin-bottom: 20px; max-width: 68ch; }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 16px; border-top: 1px solid #F1F5F9; font-size: 14px; }
+  .read-link { color: var(--brand); font-weight: 700; }
+  .read-link:hover { color: var(--accent); }
+  .repo-link { color: var(--slate); font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+  .repo-link:hover { color: var(--brand); text-decoration: underline; }
+
+  footer { max-width: 960px; margin: 0 auto; padding: 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 14px; color: var(--slate); }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 32px; }
+    .card { padding: 24px 20px; }
+    .wrap { padding: 32px 16px 56px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <a href="../" class="logo disp">ccfuture<span>.</span>studio</a>
+    <nav class="nav-links">
+      <a href="../">Portfolio</a>
+      <a href="./" class="active">Engineering Articles</a>
+      <a href="https://github.com/CcFuture-lhy" target="_blank" rel="noopener">GitHub</a>
+      <a href="mailto:521lhynb666@gmail.com">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <span class="kicker">Technical Writing &amp; Production Postmortems</span>
+  <h1 class="disp">Code-First Engineering Articles</h1>
+  <p class="lead">Every guide below is extracted directly from shipped, CI-tested repositories—covering real architectural constraints, reproducible test harnesses, and concrete bugs caught before production.</p>
+
+  <section class="article-list">
+    <article class="card">
+      <div class="meta">
+        <span class="pill">MCP · Python · Docker</span>
+        <span class="mono">Jan 2027 · 9 min read</span>
+        <span class="mono">14/14 CI Tests Passing</span>
+      </div>
+      <h2 class="disp"><a href="./unified-python-mcp-server-docker.html">Unifying Multi-Package Tools into One Containerized Python MCP Server</a></h2>
+      <p>How to aggregate three separate tool packages with conflicting module names into a single zero-framework JSON-RPC 2.0 stdio MCP server using <code>importlib.util</code>, a slim Python 3.12 Docker image, and subprocess round-trip tests in GitHub Actions.</p>
+      <div class="card-foot">
+        <a class="read-link" href="./unified-python-mcp-server-docker.html">Read full tutorial &rarr;</a>
+        <a class="repo-link" href="https://github.com/CcFuture-lhy/apify-mcp-actors" target="_blank" rel="noopener">github.com/CcFuture-lhy/apify-mcp-actors</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="meta">
+        <span class="pill">Playwright · Frontend QA · Canvas</span>
+        <span class="mono">Jan 2027 · 8 min read</span>
+        <span class="mono">Desktop 1440px + Mobile 390px</span>
+      </div>
+      <h2 class="disp"><a href="./playwright-zero-overflow-canvas-qa.html">Automated Visual &amp; Zero-Overflow Responsive QA for Interactive HTML5 Canvas Apps</a></h2>
+      <p>A lightweight headless Playwright harness that boots an ephemeral local HTTP server, asserts zero horizontal overflow across desktop and iPhone viewports, captures console/page errors, and surfaces real SVG and Canvas bounding-box clipping bugs before deployment.</p>
+      <div class="card-foot">
+        <a class="read-link" href="./playwright-zero-overflow-canvas-qa.html">Read full tutorial &rarr;</a>
+        <a class="repo-link" href="https://github.com/CcFuture-lhy/gridpulse-os" target="_blank" rel="noopener">github.com/CcFuture-lhy/gridpulse-os</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="meta">
+        <span class="pill">Python · REST APIs · Reliability</span>
+        <span class="mono">Jan 2027 · 10 min read</span>
+        <span class="mono">Zero External Dependencies</span>
+      </div>
+      <h2 class="disp"><a href="./resilient-public-api-clients-python.html">Building Zero-Dependency Resilient Python API Clients for Public Datasets</a></h2>
+      <p>Production patterns for querying strict public REST endpoints (openFDA Drugs@FDA/FAERS and Open-Meteo 48-hour telemetry) using only Python's standard library: Lucene query sanitization, bounded thread pools, schema drift guards, and deterministic physics fallbacks for CI.</p>
+      <div class="card-foot">
+        <a class="read-link" href="./resilient-public-api-clients-python.html">Read full tutorial &rarr;</a>
+        <a class="repo-link" href="https://github.com/CcFuture-lhy/medclear" target="_blank" rel="noopener">github.com/CcFuture-lhy/medclear</a>
+      </div>
+    </article>
+  </section>
+</main>
+
+<footer>
+  <div>© 2027 CC Future Studio · Independent Software Engineering</div>
+  <div><a href="../">Back to Portfolio</a> · <a href="mailto:521lhynb666@gmail.com">521lhynb666@gmail.com</a></div>
+</footer>
+</body>
+</html>
